@@ -276,8 +276,9 @@
 
         let chatHistory = [];
         let isGenerating = false;
-        const EMBEDDED_API_KEY = "AQ.Ab8RN6LXESLLVJBPTG3-H7e7qSG9YBCZsvOQa8TPADvozmot6A";
-        let userApiKey = (localStorage.getItem('gemini_api_key') || EMBEDDED_API_KEY || "").trim();
+        const OPENROUTER_API_KEY = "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";
+        const EMBEDDED_API_KEY = OPENROUTER_API_KEY;
+        let userApiKey = (localStorage.getItem('openrouter_api_key') || OPENROUTER_API_KEY || "").trim();
 
         /**
          * Updates textarea height and enables/disables the send button based on input text.
@@ -320,7 +321,26 @@
         }
 
         /**
-         * Handles chat form submission, sends user message to Gemini, and renders the response.
+         * Formats API error messages so users see a concise explanation instead of raw JSON noise.
+         * @param {any} err
+         * @returns {string}
+         */
+        function formatFriendlyError(err) {
+            const rawMsg = err && err.message ? String(err.message) : 'Не вдалося отримати відповідь.';
+            if (rawMsg.includes('401')) {
+                return 'OpenRouter відхилив ключ авторизації (HTTP 401). Перевірте правильність ключа sk-or-v1-... або його статус у кабінеті OpenRouter.';
+            }
+            if (rawMsg.includes('402')) {
+                return 'Недостатньо кредитів або ліміту на акаунті OpenRouter для обраної моделі (HTTP 402).';
+            }
+            if (rawMsg.includes('429')) {
+                return 'Перевищено ліміт запитів до OpenRouter (HTTP 429). Зачекайте кілька секунд і спробуйте знову.';
+            }
+            return rawMsg;
+        }
+
+        /**
+         * Handles chat form submission, sends user message to OpenRouter, and renders the response.
          * @param {Event} event
          */
         async function handleFormSubmit(event) {
@@ -390,7 +410,7 @@
                 errEl.innerHTML = `
                     <div class="w-8 h-8 rounded-xl bg-red-500/20 border border-red-500/30 flex items-center justify-center shrink-0 mt-0.5 text-red-400 text-xs font-bold">!</div>
                     <div class="max-w-[85%] sm:max-w-[75%] bg-red-950/40 border border-red-500/30 rounded-2xl rounded-tl-sm px-4 py-3 text-red-200 text-sm">
-                        Помилка: ${err && err.message ? err.message : 'Не вдалося отримати відповідь.'}
+                        Помилка: ${formatFriendlyError(err)}
                     </div>
                 `;
                 messagesWrapper.appendChild(errEl);
@@ -406,7 +426,6 @@
             }
         }
 
-        // Bind DOM listeners directly so button activation and submission work reliably in all browsers
         if (messageInput) {
             messageInput.addEventListener('input', () => autoResizeTextarea(messageInput));
             messageInput.addEventListener('keydown', handleKeyDown);
@@ -430,54 +449,100 @@
         window.handleKeyDown = handleKeyDown;
         window.handleFormSubmit = handleFormSubmit;
 
-        const MODELS_TO_TRY = ["gemini-3-flash-preview", "gemini-2.5-flash"];
+        const MODELS_TO_TRY = [
+            "openrouter/free",
+            "google/gemini-2.5-flash-lite-preview-09-2025:free",
+            "meta-llama/llama-3.3-70b-instruct:free",
+            "mistralai/mistral-small-3.1-24b-instruct:free"
+        ];
 
-        async function fetchGeminiWithRetry(contents, retries = 2, delay = 1000) {
-            const systemInstruction = {
-                parts: [{ text: "Ти корисний ШІ-асистент o0 ai, створений Олегом Корнійчуком. Відповідай українською мовою чітко та дружелюбно." }]
+        /**
+         * Sends conversation history to OpenRouter Chat Completions API with retry and model fallback.
+         * @param {Array<{role: string, parts: Array<{text: string}>}>} contents
+         * @param {number} retries
+         * @param {number} delay
+         * @returns {Promise<string>}
+         */
+        async function fetchGeminiWithRetry(contents, retries = 1, delay = 800) {
+            const apiKey = (userApiKey || OPENROUTER_API_KEY || "").trim();
+            if (!apiKey) {
+                throw new Error('Ключ OpenRouter відсутній.');
+            }
+
+            const systemMessage = {
+                role: 'system',
+                content: 'Ти корисний ШІ-асистент o0 ai, створений Олегом Корнійчуком. Відповідай українською мовою чітко та дружелюбно.'
             };
-            const payload = {
-                contents: contents,
-                systemInstruction: systemInstruction
-            };
+
+            const mappedMessages = [
+                systemMessage,
+                ...(Array.isArray(contents) ? contents : [])
+                    .map((item) => {
+                        const mappedRole = item && item.role === 'model' ? 'assistant' : 'user';
+                        const textPart = Array.isArray(item?.parts)
+                            ? item.parts.map((p) => (p && typeof p.text === 'string' ? p.text : '')).join('')
+                            : '';
+                        return {
+                            role: mappedRole,
+                            content: textPart.trim()
+                        };
+                    })
+                    .filter((msg) => msg.content.length > 0)
+            ];
 
             let lastError = null;
-            const cleanKey = (userApiKey || EMBEDDED_API_KEY || "").trim();
-            const isAQKey = cleanKey.startsWith("AQ.");
+
+            // Ensure all header values only contain ISO-8859-1 characters (0x00 - 0xFF)
+            const sanitizeHeaderValue = (val) =>
+                String(val || '').replace(/[^\x00-\xff]/g, '').trim();
+
+            const safeApiKey = sanitizeHeaderValue(apiKey);
+            const safeReferer = sanitizeHeaderValue(window.location.origin || 'https://github.io') || 'https://github.io';
+            const safeTitle = encodeURIComponent('o0 ai Чат');
 
             for (const modelName of MODELS_TO_TRY) {
-                const url = isAQKey
-                    ? `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`
-                    : `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(cleanKey)}`;
-
-                const headers = {
-                    'Content-Type': 'application/json'
-                };
-                if (isAQKey) {
-                    headers['x-goog-api-key'] = cleanKey;
-                }
-
                 for (let attempt = 0; attempt <= retries; attempt++) {
                     try {
-                        const response = await fetch(url, {
+                        const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
                             method: 'POST',
-                            headers: headers,
-                            body: JSON.stringify(payload)
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${safeApiKey}`,
+                                'HTTP-Referer': safeReferer,
+                                'X-Title': safeTitle
+                            },
+                            body: JSON.stringify({
+                                model: modelName,
+                                messages: mappedMessages
+                            })
                         });
 
                         if (!response.ok) {
                             const errText = await response.text().catch(() => '');
-                            throw new Error(`HTTP ${response.status}: ${errText || response.statusText}`);
+                            let parsedMsg = errText;
+                            try {
+                                const errJson = JSON.parse(errText);
+                                parsedMsg = errJson?.error?.message || errText;
+                            } catch (_) {}
+                            throw new Error(`HTTP ${response.status}: ${parsedMsg || response.statusText}`);
                         }
 
                         const data = await response.json();
-                        const candidateText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                        const rawContent = data?.choices?.[0]?.message?.content;
+                        const candidateText = Array.isArray(rawContent)
+                            ? rawContent.map((part) => (typeof part?.text === 'string' ? part.text : '')).join('').trim()
+                            : (typeof rawContent === 'string' ? rawContent.trim() : '');
+
                         if (!candidateText) {
-                            throw new Error('Порожня відповідь від моделі');
+                            throw new Error('Порожня відповідь від моделі OpenRouter');
                         }
                         return candidateText;
                     } catch (err) {
                         lastError = err;
+                        const msg = err && err.message ? String(err.message) : '';
+                        if (msg.includes('HTTP 401') || msg.includes('HTTP 402')) {
+                            return Promise.reject(lastError);
+                        }
                         if (attempt < retries) {
                             await new Promise((r) => setTimeout(r, delay * Math.pow(2, attempt)));
                         }
@@ -485,7 +550,7 @@
                 }
             }
 
-            throw lastError || new Error('Усі моделі не відповіли');
+            throw lastError || new Error('Усі моделі OpenRouter не відповіли');
         }
 
         autoResizeTextarea(messageInput);
