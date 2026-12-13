@@ -34,7 +34,7 @@
 
   <main id="chatContainer" class="flex-1 overflow-y-auto px-4 py-6 space-y-4 max-w-3xl w-full mx-auto">
     <div class="rounded-xl bg-panel border border-gray-800 p-4 text-sm text-gray-300">
-      Привіт! Це o0 ai на OpenRouter. Напиши повідомлення нижче, щоб перевірити роботу.
+      Привіт! Це o0 ai на Groq. Напиши повідомлення нижче, щоб перевірити роботу.
     </div>
   </main>
 
@@ -60,13 +60,13 @@
   </footer>
 
   <script>
-    const OPENROUTER_API_KEY = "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";
-    const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
+    const GROQ_API_KEY = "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";
+    const GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions";
     const MODELS_TO_TRY = [
-      "openrouter/free",
-      "google/gemini-2.0-flash-exp:free",
-      "meta-llama/llama-3.3-70b-instruct:free",
-      "mistralai/mistral-small-3.1-24b-instruct:free"
+      "llama-3.3-70b-versatile",
+      "llama-3.1-8b-instant",
+      "qwen/qwen3-32b",
+      "gemma2-9b-it"
     ];
 
     const chatContainer = document.getElementById("chatContainer");
@@ -118,120 +118,4 @@
       bubble.className = role === "user"
         ? "max-w-[85%] rounded-2xl bg-accent text-white px-4 py-2.5 text-sm whitespace-pre-wrap"
         : isError
-          ? "max-w-[90%] rounded-2xl bg-red-950/70 border border-red-800 text-red-200 px-4 py-3 text-sm whitespace-pre-wrap"
-          : "max-w-[90%] rounded-2xl bg-panel border border-gray-800 text-gray-100 px-4 py-3 text-sm whitespace-pre-wrap";
-
-      bubble.textContent = text;
-      wrapper.appendChild(bubble);
-      chatContainer.appendChild(wrapper);
-      chatContainer.scrollTop = chatContainer.scrollHeight;
-      return bubble;
-    }
-
-    function formatOpenRouterError(status, rawText) {
-      let msg = "";
-      try {
-        const parsed = JSON.parse(rawText);
-        msg = parsed?.error?.message || parsed?.message || "";
-      } catch (_) {
-        msg = rawText;
-      }
-      return `Помилка OpenRouter (${status}): ${msg || "Невідома помилка відповіді"}`;
-    }
-
-    async function fetchChatCompletion() {
-      const cleanKey = toAsciiHeader(OPENROUTER_API_KEY).trim();
-      if (!cleanKey) {
-        throw new Error("Ключ OpenRouter API порожній.");
-      }
-
-      const headers = {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${cleanKey}`,
-        "X-Title": "o0 ai"
-      };
-
-      if (window.location && /^https?:\/\//i.test(window.location.origin)) {
-        headers["HTTP-Referer"] = toAsciiHeader(window.location.origin);
-      }
-
-      let lastError = "Не вдалося отримати відповідь від OpenRouter.";
-
-      for (const model of MODELS_TO_TRY) {
-        const response = await fetch(OPENROUTER_URL, {
-          method: "POST",
-          headers,
-          body: JSON.stringify({
-            model,
-            messages
-          })
-        });
-
-        const rawText = await response.text();
-
-        if (response.ok) {
-          const data = JSON.parse(rawText);
-          const reply = data?.choices?.[0]?.message?.content;
-          if (typeof reply === "string" && reply.trim()) {
-            return reply.trim();
-          }
-          lastError = `Модель ${model} повернула порожню відповідь.`;
-          continue;
-        }
-
-        lastError = formatOpenRouterError(response.status, rawText);
-
-        if (response.status === 401 || response.status === 402) {
-          throw new Error(lastError);
-        }
-      }
-
-      throw new Error(lastError);
-    }
-
-    async function handleFormSubmit(event) {
-      if (event) event.preventDefault();
-      const promptText = messageInput.value.trim();
-      if (!promptText || isGenerating) return;
-
-      isGenerating = true;
-      updateSendButtonState();
-
-      appendMessage("user", promptText);
-      messages.push({ role: "user", content: promptText });
-
-      messageInput.value = "";
-      messageInput.style.height = "auto";
-
-      const thinkingBubble = appendMessage("assistant", "Думаю...");
-
-      try {
-        const replyText = await fetchChatCompletion();
-        thinkingBubble.textContent = replyText;
-        messages.push({ role: "assistant", content: replyText });
-      } catch (err) {
-        messages.pop();
-        thinkingBubble.className = "max-w-[90%] rounded-2xl bg-red-950/70 border border-red-800 text-red-200 px-4 py-3 text-sm whitespace-pre-wrap";
-        thinkingBubble.textContent = err?.message || "Сталася помилка під час запиту.";
-      } finally {
-        isGenerating = false;
-        updateSendButtonState();
-        messageInput.focus();
-      }
-    }
-
-    window.autoResizeTextarea = autoResizeTextarea;
-    window.handleKeyDown = handleKeyDown;
-    window.handleFormSubmit = handleFormSubmit;
-
-    chatForm.addEventListener("submit", handleFormSubmit);
-    clearChatBtn.addEventListener("click", () => {
-      messages.splice(1);
-      chatContainer.innerHTML = "";
-      appendMessage("assistant", "Чат очищено. Напиши нове повідомлення.");
-    });
-
-    updateSendButtonState();
-  </script>
-</body>
-</html>
+          ? "max-w-[90%] rounded-2xl bg-red-
