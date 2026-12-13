@@ -1,559 +1,237 @@
 <!DOCTYPE html>
 <html lang="uk" class="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>o0 ai Чат</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-    
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'monospace'],
-                    },
-                    colors: {
-                        dark: {
-                            950: '#09090b',
-                            900: '#121216',
-                            800: '#1c1c22',
-                            700: '#272730',
-                        }
-                    }
-                }
-            }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>o0 ai</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            surface: '#0f1117',
+            panel: '#171a23',
+            accent: '#3b82f6'
+          }
         }
-    </script>
-    <style>
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: transparent;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #272730;
-            border-radius: 9999px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #3f3f4e;
-        }
-
-        .prose-ai p {
-            margin-bottom: 0.75rem;
-            line-height: 1.65;
-        }
-        .prose-ai p:last-child {
-            margin-bottom: 0;
-        }
-        .prose-ai strong {
-            color: #ffffff;
-            font-weight: 600;
-        }
-        .prose-ai em {
-            color: #d4d4d8;
-        }
-        .prose-ai ul {
-            list-style-type: disc;
-            padding-left: 1.5rem;
-            margin-bottom: 0.75rem;
-        }
-        .prose-ai ol {
-            list-style-type: decimal;
-            padding-left: 1.5rem;
-            margin-bottom: 0.75rem;
-        }
-        .prose-ai li {
-            margin-bottom: 0.35rem;
-            line-height: 1.6;
-        }
-        .prose-ai h1, .prose-ai h2, .prose-ai h3 {
-            color: #ffffff;
-            font-weight: 600;
-            margin-top: 1.25rem;
-            margin-bottom: 0.5rem;
-        }
-        .prose-ai h1 { font-size: 1.35rem; }
-        .prose-ai h2 { font-size: 1.2rem; }
-        .prose-ai h3 { font-size: 1.05rem; }
-        
-        .prose-ai pre {
-            background-color: #09090b;
-            border: 1px solid #272730;
-            border-radius: 0.75rem;
-            padding: 1rem;
-            overflow-x: auto;
-            margin: 0.75rem 0;
-            position: relative;
-        }
-        .prose-ai code {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.875rem;
-            background-color: rgba(255, 255, 255, 0.08);
-            padding: 0.15rem 0.35rem;
-            border-radius: 0.375rem;
-            color: #93c5fd;
-        }
-        .prose-ai pre code {
-            background-color: transparent;
-            padding: 0;
-            color: #e4e4e7;
-        }
-        .prose-ai blockquote {
-            border-left: 3px solid #6366f1;
-            padding-left: 1rem;
-            color: #a1a1aa;
-            font-style: italic;
-            margin: 0.75rem 0;
-        }
-        .prose-ai a {
-            color: #818cf8;
-            text-decoration: underline;
-        }
-
-        @keyframes bounceDot {
-            0%, 80%, 100% { transform: scale(0); opacity: 0.4; }
-            40% { transform: scale(1); opacity: 1; }
-        }
-        .dot-1 { animation: bounceDot 1.4s infinite ease-in-out both; animation-delay: -0.32s; }
-        .dot-2 { animation: bounceDot 1.4s infinite ease-in-out both; animation-delay: -0.16s; }
-        .dot-3 { animation: bounceDot 1.4s infinite ease-in-out both; }
-
-        @keyframes fadeInSlide {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        .message-appear {
-            animation: fadeInSlide 0.25s ease-out forwards;
-        }
-    </style>
+      }
+    };
+  </script>
 </head>
-<body class="bg-dark-950 text-zinc-100 h-[100dvh] flex flex-col overflow-hidden selection:bg-indigo-500/30 selection:text-indigo-200">
+<body class="bg-surface text-gray-100 min-h-screen flex flex-col">
+  <header class="border-b border-gray-800 bg-panel px-4 py-3 flex items-center justify-between">
+    <div class="font-semibold text-lg tracking-tight">o0 ai</div>
+    <button
+      id="clearChatBtn"
+      type="button"
+      class="text-xs px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-200 transition"
+    >
+      Очистити чат
+    </button>
+  </header>
 
-    <header class="bg-dark-900/80 backdrop-blur-md border-b border-dark-700/70 px-4 py-3 sm:px-6 flex items-center justify-between shrink-0 z-10">
-        <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-blue-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
-                <span class="text-sm font-bold text-white">о0</span>
-            </div>
-            <div>
-                <div class="flex items-center gap-2">
-                    <h1 class="font-semibold text-base sm:text-lg text-white tracking-tight">o0 ai</h1>
-                    <span class="px-2 py-0.5 text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-full flex items-center gap-1.5">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                        Онлайн
-                    </span>
-                </div>
-                <p class="text-xs text-zinc-400">Справжній штучний інтелект від Олега Корнійчука</p>
-            </div>
-        </div>
-
-        <div class="flex items-center gap-2">
-            <button 
-                id="clear-chat-btn" 
-                onclick="openClearModal()"
-                title="Очистити історію чату"
-                class="flex items-center gap-2 px-3 py-2 rounded-xl bg-dark-800 hover:bg-red-500/10 text-zinc-300 hover:text-red-400 border border-dark-700 hover:border-red-500/30 transition-all duration-200 text-sm font-medium active:scale-95"
-            >
-                <i data-lucide="trash-2" class="w-4 h-4"></i>
-                <span class="hidden sm:inline">Очистити</span>
-            </button>
-        </div>
-    </header>
-
-    <main id="chat-container" class="flex-1 overflow-y-auto px-4 py-6 sm:px-6 scroll-smooth">
-        <div id="messages-wrapper" class="max-w-3xl mx-auto flex flex-col gap-5 pb-4">
-            <div id="welcome-screen" class="my-auto py-8 sm:py-12 flex flex-col items-center text-center message-appear">
-                <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-indigo-600/20 to-purple-600/20 border border-indigo-500/30 flex items-center justify-center mb-5 shadow-inner">
-                    <i data-lucide="bot" class="w-8 h-8 text-indigo-400"></i>
-                </div>
-                <h2 class="text-2xl sm:text-3xl font-bold text-white mb-3">Привіт! Я o0 ai</h2>
-                <p class="text-zinc-300 max-w-lg text-sm sm:text-base leading-relaxed bg-dark-900/80 border border-dark-700/80 rounded-2xl p-5 shadow-sm">
-                    я чудовий о0 аі який може розвязувати задачі, відповідати на запитання , та багато іншого і так я зроблений олегом корнійчуком а не кимось іншим , тож задавай запитання !
-                </p>
-            </div>
-        </div>
-
-        <div id="typing-indicator" class="hidden max-w-3xl mx-auto mt-2 mb-4 message-appear">
-            <div class="flex items-start gap-3">
-                <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-600 to-purple-600 flex items-center justify-center shrink-0 mt-0.5 shadow-md">
-                    <span class="text-xs font-bold text-white">о0</span>
-                </div>
-                <div class="bg-dark-900 border border-dark-700/80 rounded-2xl rounded-tl-sm px-4 py-3 flex items-center gap-3 shadow-sm">
-                    <span class="text-sm text-zinc-300 font-medium">ШІ думає</span>
-                    <div class="flex items-center gap-1 pt-0.5">
-                        <span class="w-1.5 h-1.5 bg-indigo-400 rounded-full dot-1"></span>
-                        <span class="w-1.5 h-1.5 bg-indigo-400 rounded-full dot-2"></span>
-                        <span class="w-1.5 h-1.5 bg-indigo-400 rounded-full dot-3"></span>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </main>
-
-    <footer class="bg-dark-900/90 backdrop-blur-md border-t border-dark-700/70 px-3 py-3 sm:px-6 sm:py-4 shrink-0">
-        <div class="max-w-3xl mx-auto">
-            <form id="chat-form" class="relative flex items-end gap-2 bg-dark-800 border border-dark-700 focus-within:border-indigo-500/70 focus-within:ring-2 focus-within:ring-indigo-500/20 rounded-2xl p-2 transition-all shadow-lg">
-                <textarea 
-                    id="message-input" 
-                    rows="1"
-                    placeholder="Напишіть ваше запитання..." 
-                    class="w-full bg-transparent text-zinc-100 placeholder-zinc-500 text-sm sm:text-base px-3 py-2 max-h-36 resize-none focus:outline-none leading-relaxed"
-                ></textarea>
-                
-                <button 
-                    type="submit" 
-                    id="send-btn"
-                    disabled
-                    aria-label="Відправити повідомлення"
-                    class="p-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:bg-dark-700 disabled:text-zinc-500 text-white transition-all duration-200 shrink-0 flex items-center justify-center active:scale-95 disabled:active:scale-100 shadow-md shadow-indigo-600/20 disabled:shadow-none cursor-pointer disabled:cursor-not-allowed"
-                >
-                    <i data-lucide="send" class="w-5 h-5"></i>
-                </button>
-            </form>
-            <div class="text-center mt-2 hidden sm:block">
-                <span class="text-[11px] text-zinc-500">Натисніть <kbd class="px-1.5 py-0.5 bg-dark-800 border border-dark-700 rounded text-zinc-400">Enter</kbd> для відправки, <kbd class="px-1.5 py-0.5 bg-dark-800 border border-dark-700 rounded text-zinc-400">Shift + Enter</kbd> для нового рядка</span>
-            </div>
-        </div>
-    </footer>
-
-    <div id="clear-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-dark-900 border border-dark-700 rounded-2xl max-w-sm w-full p-6 shadow-2xl transform transition-all scale-95 opacity-0" id="clear-modal-content">
-            <div class="w-12 h-12 rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400 mb-4">
-                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
-            </div>
-            <h3 class="text-lg font-semibold text-white mb-1">Очистити історію чату?</h3>
-            <p class="text-sm text-zinc-400 mb-6">Усі повідомлення в поточній сесії будуть видалені, і ШІ забуде контекст розмови.</p>
-            <div class="flex items-center gap-3">
-                <button onclick="closeClearModal()" class="flex-1 py-2.5 px-4 rounded-xl bg-dark-800 hover:bg-dark-700 text-zinc-300 font-medium text-sm transition-colors">
-                    Скасувати
-                </button>
-                <button onclick="confirmClearChat()" class="flex-1 py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-500 text-white font-medium text-sm transition-colors shadow-lg shadow-red-600/20">
-                    Очистити
-                </button>
-            </div>
-        </div>
+  <main id="chatContainer" class="flex-1 overflow-y-auto px-4 py-6 space-y-4 max-w-3xl w-full mx-auto">
+    <div class="rounded-xl bg-panel border border-gray-800 p-4 text-sm text-gray-300">
+      Привіт! Це o0 ai на OpenRouter. Напиши повідомлення нижче, щоб перевірити роботу.
     </div>
+  </main>
 
-    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 bg-dark-800 border border-dark-700 text-zinc-100 px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2 text-sm font-medium z-50 pointer-events-none opacity-0 transition-all duration-300 -translate-y-2">
-        <i id="toast-icon" data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
-        <span id="toast-message">Скопійовано!</span>
-    </div>
+  <footer class="border-t border-gray-800 bg-panel p-4">
+    <form id="chatForm" class="max-w-3xl w-full mx-auto flex items-end gap-2">
+      <textarea
+        id="messageInput"
+        rows="1"
+        placeholder="Напиши повідомлення..."
+        oninput="window.autoResizeTextarea(this)"
+        onkeydown="window.handleKeyDown(event)"
+        class="flex-1 resize-none rounded-xl bg-surface border border-gray-700 focus:border-accent focus:outline-none px-3.5 py-2.5 text-sm text-gray-100 max-h-40"
+      ></textarea>
+      <button
+        id="sendBtn"
+        type="submit"
+        disabled
+        class="px-4 py-2.5 rounded-xl bg-accent text-white text-sm font-medium disabled:opacity-40 disabled:cursor-not-allowed hover:bg-blue-500 transition"
+      >
+        Надіслати
+      </button>
+    </form>
+  </footer>
 
-    <script>
-        try {
-            if (typeof lucide !== 'undefined' && lucide && typeof lucide.createIcons === 'function') {
-                lucide.createIcons();
-            }
-        } catch (iconErr) {
-            console.error('Failed to initialize icons:', iconErr);
+  <script>
+    const OPENROUTER_API_KEY = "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";
+    const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
+    const MODELS_TO_TRY = [
+      "openrouter/free",
+      "google/gemini-2.0-flash-exp:free",
+      "meta-llama/llama-3.3-70b-instruct:free",
+      "mistralai/mistral-small-3.1-24b-instruct:free"
+    ];
+
+    const chatContainer = document.getElementById("chatContainer");
+    const messageInput = document.getElementById("messageInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const chatForm = document.getElementById("chatForm");
+    const clearChatBtn = document.getElementById("clearChatBtn");
+
+    let isGenerating = false;
+    const messages = [
+      {
+        role: "system",
+        content: "Ти корисний асистент o0 ai. Відповідай чітко, природно та українською мовою."
+      }
+    ];
+
+    function toAsciiHeader(value) {
+      return String(value || "").replace(/[^\x20-\x7E]/g, "");
+    }
+
+    function updateSendButtonState() {
+      const hasText = messageInput.value.trim().length > 0;
+      sendBtn.disabled = isGenerating || !hasText;
+    }
+
+    function autoResizeTextarea(el) {
+      if (!el) return;
+      el.style.height = "auto";
+      el.style.height = Math.min(el.scrollHeight, 160) + "px";
+      updateSendButtonState();
+    }
+
+    function handleKeyDown(event) {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        if (!sendBtn.disabled && typeof window.handleFormSubmit === "function") {
+          window.handleFormSubmit(event);
+        }
+      }
+    }
+
+    function appendMessage(role, text, isError = false) {
+      const wrapper = document.createElement("div");
+      wrapper.className = role === "user"
+        ? "flex justify-end"
+        : "flex justify-start";
+
+      const bubble = document.createElement("div");
+      bubble.className = role === "user"
+        ? "max-w-[85%] rounded-2xl bg-accent text-white px-4 py-2.5 text-sm whitespace-pre-wrap"
+        : isError
+          ? "max-w-[90%] rounded-2xl bg-red-950/70 border border-red-800 text-red-200 px-4 py-3 text-sm whitespace-pre-wrap"
+          : "max-w-[90%] rounded-2xl bg-panel border border-gray-800 text-gray-100 px-4 py-3 text-sm whitespace-pre-wrap";
+
+      bubble.textContent = text;
+      wrapper.appendChild(bubble);
+      chatContainer.appendChild(wrapper);
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+      return bubble;
+    }
+
+    function formatOpenRouterError(status, rawText) {
+      let msg = "";
+      try {
+        const parsed = JSON.parse(rawText);
+        msg = parsed?.error?.message || parsed?.message || "";
+      } catch (_) {
+        msg = rawText;
+      }
+      return `Помилка OpenRouter (${status}): ${msg || "Невідома помилка відповіді"}`;
+    }
+
+    async function fetchChatCompletion() {
+      const cleanKey = toAsciiHeader(OPENROUTER_API_KEY).trim();
+      if (!cleanKey) {
+        throw new Error("Ключ OpenRouter API порожній.");
+      }
+
+      const headers = {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${cleanKey}`,
+        "X-Title": "o0 ai"
+      };
+
+      if (window.location && /^https?:\/\//i.test(window.location.origin)) {
+        headers["HTTP-Referer"] = toAsciiHeader(window.location.origin);
+      }
+
+      let lastError = "Не вдалося отримати відповідь від OpenRouter.";
+
+      for (const model of MODELS_TO_TRY) {
+        const response = await fetch(OPENROUTER_URL, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            model,
+            messages
+          })
+        });
+
+        const rawText = await response.text();
+
+        if (response.ok) {
+          const data = JSON.parse(rawText);
+          const reply = data?.choices?.[0]?.message?.content;
+          if (typeof reply === "string" && reply.trim()) {
+            return reply.trim();
+          }
+          lastError = `Модель ${model} повернула порожню відповідь.`;
+          continue;
         }
 
-        try {
-            if (typeof marked !== 'undefined' && marked && typeof marked.setOptions === 'function') {
-                marked.setOptions({
-                    breaks: true,
-                    gfm: true
-                });
-            }
-        } catch (markedErr) {
-            console.error('Failed to configure marked:', markedErr);
+        lastError = formatOpenRouterError(response.status, rawText);
+
+        if (response.status === 401 || response.status === 402) {
+          throw new Error(lastError);
         }
+      }
 
-        const chatForm = document.getElementById('chat-form');
-        const chatContainer = document.getElementById('chat-container');
-        const messagesWrapper = document.getElementById('messages-wrapper');
-        const welcomeScreen = document.getElementById('welcome-screen');
-        const typingIndicator = document.getElementById('typing-indicator');
-        const messageInput = document.getElementById('message-input');
-        const sendBtn = document.getElementById('send-btn');
+      throw new Error(lastError);
+    }
 
-        let chatHistory = [];
-        let isGenerating = false;
-        const OPENROUTER_API_KEY = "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";
-        const EMBEDDED_API_KEY = OPENROUTER_API_KEY;
-        let userApiKey = (localStorage.getItem('openrouter_api_key') || OPENROUTER_API_KEY || "").trim();
+    async function handleFormSubmit(event) {
+      if (event) event.preventDefault();
+      const promptText = messageInput.value.trim();
+      if (!promptText || isGenerating) return;
 
-        /**
-         * Updates textarea height and enables/disables the send button based on input text.
-         * @param {HTMLTextAreaElement} textarea
-         */
-        function autoResizeTextarea(textarea) {
-            const target = textarea || messageInput;
-            if (!target) return;
+      isGenerating = true;
+      updateSendButtonState();
 
-            try {
-                target.style.height = 'auto';
-                const nextHeight = Math.min(target.scrollHeight, 144);
-                target.style.height = `${nextHeight}px`;
+      appendMessage("user", promptText);
+      messages.push({ role: "user", content: promptText });
 
-                if (sendBtn) {
-                    const hasText = target.value.trim().length > 0;
-                    sendBtn.disabled = !hasText || Boolean(isGenerating);
-                }
-            } catch (err) {
-                console.error('Failed to resize textarea:', err);
-            }
-        }
+      messageInput.value = "";
+      messageInput.style.height = "auto";
 
-        /**
-         * Submits the chat form when Enter is pressed without Shift.
-         * @param {KeyboardEvent} event
-         */
-        function handleKeyDown(event) {
-            if (!event) return;
-            if (event.key === 'Enter' && !event.shiftKey) {
-                event.preventDefault();
-                if (sendBtn && !sendBtn.disabled && chatForm) {
-                    if (typeof chatForm.requestSubmit === 'function') {
-                        chatForm.requestSubmit();
-                    } else {
-                        handleFormSubmit(event);
-                    }
-                }
-            }
-        }
+      const thinkingBubble = appendMessage("assistant", "Думаю...");
 
-        /**
-         * Formats API error messages so users see a concise explanation instead of raw JSON noise.
-         * @param {any} err
-         * @returns {string}
-         */
-        function formatFriendlyError(err) {
-            const rawMsg = err && err.message ? String(err.message) : 'Не вдалося отримати відповідь.';
-            if (rawMsg.includes('401')) {
-                return 'OpenRouter відхилив ключ авторизації (HTTP 401). Перевірте правильність ключа sk-or-v1-... або його статус у кабінеті OpenRouter.';
-            }
-            if (rawMsg.includes('402')) {
-                return 'Недостатньо кредитів або ліміту на акаунті OpenRouter для обраної моделі (HTTP 402).';
-            }
-            if (rawMsg.includes('429')) {
-                return 'Перевищено ліміт запитів до OpenRouter (HTTP 429). Зачекайте кілька секунд і спробуйте знову.';
-            }
-            return rawMsg;
-        }
+      try {
+        const replyText = await fetchChatCompletion();
+        thinkingBubble.textContent = replyText;
+        messages.push({ role: "assistant", content: replyText });
+      } catch (err) {
+        messages.pop();
+        thinkingBubble.className = "max-w-[90%] rounded-2xl bg-red-950/70 border border-red-800 text-red-200 px-4 py-3 text-sm whitespace-pre-wrap";
+        thinkingBubble.textContent = err?.message || "Сталася помилка під час запиту.";
+      } finally {
+        isGenerating = false;
+        updateSendButtonState();
+        messageInput.focus();
+      }
+    }
 
-        /**
-         * Handles chat form submission, sends user message to OpenRouter, and renders the response.
-         * @param {Event} event
-         */
-        async function handleFormSubmit(event) {
-            if (event && typeof event.preventDefault === 'function') {
-                event.preventDefault();
-            }
+    window.autoResizeTextarea = autoResizeTextarea;
+    window.handleKeyDown = handleKeyDown;
+    window.handleFormSubmit = handleFormSubmit;
 
-            if (!messageInput || isGenerating) return;
+    chatForm.addEventListener("submit", handleFormSubmit);
+    clearChatBtn.addEventListener("click", () => {
+      messages.splice(1);
+      chatContainer.innerHTML = "";
+      appendMessage("assistant", "Чат очищено. Напиши нове повідомлення.");
+    });
 
-            const promptText = messageInput.value.trim();
-            if (!promptText) return;
-
-            try {
-                isGenerating = true;
-                if (sendBtn) sendBtn.disabled = true;
-                if (welcomeScreen) welcomeScreen.classList.add('hidden');
-
-                messageInput.value = '';
-                autoResizeTextarea(messageInput);
-
-                const userMsgEl = document.createElement('div');
-                userMsgEl.className = 'flex justify-end message-appear';
-                const userBubbleEl = document.createElement('div');
-                userBubbleEl.className = 'max-w-[85%] sm:max-w-[75%] bg-indigo-600 text-white rounded-2xl rounded-br-sm px-4 py-3 shadow-md text-sm sm:text-base leading-relaxed whitespace-pre-wrap';
-                userBubbleEl.textContent = promptText;
-                userMsgEl.appendChild(userBubbleEl);
-                messagesWrapper.appendChild(userMsgEl);
-
-                chatHistory.push({
-                    role: 'user',
-                    parts: [{ text: promptText }]
-                });
-
-                if (typingIndicator) typingIndicator.classList.remove('hidden');
-                if (chatContainer) chatContainer.scrollTop = chatContainer.scrollHeight;
-
-                const replyText = await fetchGeminiWithRetry(chatHistory);
-
-                if (typingIndicator) typingIndicator.classList.add('hidden');
-
-                const aiMsgEl = document.createElement('div');
-                aiMsgEl.className = 'flex items-start gap-3 message-appear';
-                const renderedHtml = (typeof marked !== 'undefined' && marked && typeof marked.parse === 'function')
-                    ? marked.parse(replyText)
-                    : replyText.replace(/</g, '&lt;').replace(/\n/g, '<br>');
-
-                aiMsgEl.innerHTML = `
-                    <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-600 to-purple-600 flex items-center justify-center shrink-0 mt-0.5 shadow-md">
-                        <span class="text-xs font-bold text-white">о0</span>
-                    </div>
-                    <div class="prose-ai max-w-[85%] sm:max-w-[75%] bg-dark-900 border border-dark-700/80 rounded-2xl rounded-tl-sm px-4 py-3 text-zinc-100 text-sm sm:text-base shadow-sm">
-                        ${renderedHtml}
-                    </div>
-                `;
-                messagesWrapper.appendChild(aiMsgEl);
-
-                chatHistory.push({
-                    role: 'model',
-                    parts: [{ text: replyText }]
-                });
-            } catch (err) {
-                console.error('Chat error:', err);
-                if (typingIndicator) typingIndicator.classList.add('hidden');
-
-                const errEl = document.createElement('div');
-                errEl.className = 'flex items-start gap-3 message-appear';
-                errEl.innerHTML = `
-                    <div class="w-8 h-8 rounded-xl bg-red-500/20 border border-red-500/30 flex items-center justify-center shrink-0 mt-0.5 text-red-400 text-xs font-bold">!</div>
-                    <div class="max-w-[85%] sm:max-w-[75%] bg-red-950/40 border border-red-500/30 rounded-2xl rounded-tl-sm px-4 py-3 text-red-200 text-sm">
-                        Помилка: ${formatFriendlyError(err)}
-                    </div>
-                `;
-                messagesWrapper.appendChild(errEl);
-            } finally {
-                isGenerating = false;
-                autoResizeTextarea(messageInput);
-                if (chatContainer) chatContainer.scrollTop = chatContainer.scrollHeight;
-                try {
-                    if (typeof lucide !== 'undefined' && lucide && typeof lucide.createIcons === 'function') {
-                        lucide.createIcons();
-                    }
-                } catch (_) {}
-            }
-        }
-
-        if (messageInput) {
-            messageInput.addEventListener('input', () => autoResizeTextarea(messageInput));
-            messageInput.addEventListener('keydown', handleKeyDown);
-        }
-        if (chatForm) {
-            chatForm.addEventListener('submit', handleFormSubmit);
-        }
-        if (sendBtn) {
-            sendBtn.addEventListener('click', (event) => {
-                if (sendBtn.disabled) return;
-                if (chatForm && typeof chatForm.requestSubmit === 'function') {
-                    event.preventDefault();
-                    chatForm.requestSubmit();
-                } else {
-                    handleFormSubmit(event);
-                }
-            });
-        }
-
-        window.autoResizeTextarea = autoResizeTextarea;
-        window.handleKeyDown = handleKeyDown;
-        window.handleFormSubmit = handleFormSubmit;
-
-        const MODELS_TO_TRY = [
-            "openrouter/free",
-            "google/gemini-2.5-flash-lite-preview-09-2025:free",
-            "meta-llama/llama-3.3-70b-instruct:free",
-            "mistralai/mistral-small-3.1-24b-instruct:free"
-        ];
-
-        /**
-         * Sends conversation history to OpenRouter Chat Completions API with retry and model fallback.
-         * @param {Array<{role: string, parts: Array<{text: string}>}>} contents
-         * @param {number} retries
-         * @param {number} delay
-         * @returns {Promise<string>}
-         */
-        async function fetchGeminiWithRetry(contents, retries = 1, delay = 800) {
-            const apiKey = (userApiKey || OPENROUTER_API_KEY || "").trim();
-            if (!apiKey) {
-                throw new Error('Ключ OpenRouter відсутній.');
-            }
-
-            const systemMessage = {
-                role: 'system',
-                content: 'Ти корисний ШІ-асистент o0 ai, створений Олегом Корнійчуком. Відповідай українською мовою чітко та дружелюбно.'
-            };
-
-            const mappedMessages = [
-                systemMessage,
-                ...(Array.isArray(contents) ? contents : [])
-                    .map((item) => {
-                        const mappedRole = item && item.role === 'model' ? 'assistant' : 'user';
-                        const textPart = Array.isArray(item?.parts)
-                            ? item.parts.map((p) => (p && typeof p.text === 'string' ? p.text : '')).join('')
-                            : '';
-                        return {
-                            role: mappedRole,
-                            content: textPart.trim()
-                        };
-                    })
-                    .filter((msg) => msg.content.length > 0)
-            ];
-
-            let lastError = null;
-
-            // Ensure all header values only contain ISO-8859-1 characters (0x00 - 0xFF)
-            const sanitizeHeaderValue = (val) =>
-                String(val || '').replace(/[^\x00-\xff]/g, '').trim();
-
-            const safeApiKey = sanitizeHeaderValue(apiKey);
-            const safeReferer = sanitizeHeaderValue(window.location.origin || 'https://github.io') || 'https://github.io';
-            const safeTitle = encodeURIComponent('o0 ai Чат');
-
-            for (const modelName of MODELS_TO_TRY) {
-                for (let attempt = 0; attempt <= retries; attempt++) {
-                    try {
-                        const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'Authorization': `Bearer ${safeApiKey}`,
-                                'HTTP-Referer': safeReferer,
-                                'X-Title': safeTitle
-                            },
-                            body: JSON.stringify({
-                                model: modelName,
-                                messages: mappedMessages
-                            })
-                        });
-
-                        if (!response.ok) {
-                            const errText = await response.text().catch(() => '');
-                            let parsedMsg = errText;
-                            try {
-                                const errJson = JSON.parse(errText);
-                                parsedMsg = errJson?.error?.message || errText;
-                            } catch (_) {}
-                            throw new Error(`HTTP ${response.status}: ${parsedMsg || response.statusText}`);
-                        }
-
-                        const data = await response.json();
-                        const rawContent = data?.choices?.[0]?.message?.content;
-                        const candidateText = Array.isArray(rawContent)
-                            ? rawContent.map((part) => (typeof part?.text === 'string' ? part.text : '')).join('').trim()
-                            : (typeof rawContent === 'string' ? rawContent.trim() : '');
-
-                        if (!candidateText) {
-                            throw new Error('Порожня відповідь від моделі OpenRouter');
-                        }
-                        return candidateText;
-                    } catch (err) {
-                        lastError = err;
-                        const msg = err && err.message ? String(err.message) : '';
-                        if (msg.includes('HTTP 401') || msg.includes('HTTP 402')) {
-                            return Promise.reject(lastError);
-                        }
-                        if (attempt < retries) {
-                            await new Promise((r) => setTimeout(r, delay * Math.pow(2, attempt)));
-                        }
-                    }
-                }
-            }
-
-            throw lastError || new Error('Усі моделі OpenRouter не відповіли');
-        }
-
-        autoResizeTextarea(messageInput);
-    </script>
+    updateSendButtonState();
+  </script>
 </body>
 </html>
