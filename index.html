@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="uk" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>o0 ai Чат</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        dark: {
+                            950: '#09090b',
+                            900: '#121216',
+                            800: '#1c1c22',
+                            700: '#272730',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #272730;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3f3f4e;
+        }
+
+        .prose-ai p {
+            margin-bottom: 0.75rem;
+            line-height: 1.65;
+        }
+        .prose-ai p:last-child {
+            margin-bottom: 0;
+        }
+        .prose-ai strong {
+            color: #ffffff;
+            font-weight: 600;
+        }
+        .prose-ai em {
+            color: #d4d4d8;
+        }
+        .prose-ai ul {
+            list-style-type: disc;
+            padding-left: 1.5rem;
+            margin-bottom: 0.75rem;
+        }
+        .prose-ai ol {
+            list-style-type: decimal;
+            padding-left: 1.5rem;
+            margin-bottom: 0.75rem;
+        }
+        .prose-ai li {
+            margin-bottom: 0.35rem;
+            line-height: 1.6;
+        }
+        .prose-ai h1, .prose-ai h2, .prose-ai h3 {
+            color: #ffffff;
+            font-weight: 600;
+            margin-top: 1.25rem;
+            margin-bottom: 0.5rem;
+        }
+        .prose-ai h1 { font-size: 1.35rem; }
+        .prose-ai h2 { font-size: 1.2rem; }
+        .prose-ai h3 { font-size: 1.05rem; }
+        
+        .prose-ai pre {
+            background-color: #09090b;
+            border: 1px solid #272730;
+            border-radius: 0.75rem;
+            padding: 1rem;
+            overflow-x: auto;
+            margin: 0.75rem 0;
+            position: relative;
+        }
+        .prose-ai code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.875rem;
+            background-color: rgba(255, 255, 255, 0.08);
+            padding: 0.15rem 0.35rem;
+            border-radius: 0.375rem;
+            color: #93c5fd;
+        }
+        .prose-ai pre code {
+            background-color: transparent;
+            padding: 0;
+            color: #e4e4e7;
+        }
+        .prose-ai blockquote {
+            border-left: 3px solid #6366f1;
+            padding-left: 1rem;
+            color: #a1a1aa;
+            font-style: italic;
+            margin: 0.75rem 0;
+        }
+        .prose-ai a {
+            color: #818cf8;
+            text-decoration: underline;
+        }
+
+        @keyframes bounceDot {
+            0%, 80%, 100% { transform: scale(0); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+        .dot-1 { animation: bounceDot 1.4s infinite ease-in-out both; animation-delay: -0.32s; }
+        .dot-2 { animation: bounceDot 1.4s infinite ease-in-out both; animation-delay: -0.16s; }
+        .dot-3 { animation: bounceDot 1.4s infinite ease-in-out both; }
+
+        @keyframes fadeInSlide {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .message-appear {
+            animation: fadeInSlide 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-dark-950 text-zinc-100 h-[100dvh] flex flex-col overflow-hidden selection:bg-indigo-500/30 selection:text-indigo-200">
+
+    <header class="bg-dark-900/80 backdrop-blur-md border-b border-dark-700/70 px-4 py-3 sm:px-6 flex items-center justify-between shrink-0 z-10">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-blue-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                <span class="text-sm font-bold text-white">о0</span>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="font-semibold text-base sm:text-lg text-white tracking-tight">o0 ai</h1>
+                    <span class="px-2 py-0.5 text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-full flex items-center gap-1.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        Онлайн
+                    </span>
+                </div>
+                <p class="text-xs text-zinc-400">Справжній штучний інтелект від Олега Корнійчука</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button 
+                id="clear-chat-btn" 
+                onclick="openClearModal()"
+                title="Очистити історію чату"
+                class="flex items-center gap-2 px-3 py-2 rounded-xl bg-dark-800 hover:bg-red-500/10 text-zinc-300 hover:text-red-400 border border-dark-700 hover:border-red-500/30 transition-all duration-200 text-sm font-medium active:scale-95"
+            >
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                <span class="hidden sm:inline">Очистити</span>
+            </button>
+        </div>
+    </header>
+
+    <main id="chat-container" class="flex-1 overflow-y-auto px-4 py-6 sm:px-6 scroll-smooth">
+        <div id="messages-wrapper" class="max-w-3xl mx-auto flex flex-col gap-5 pb-4">
+            <div id="welcome-screen" class="my-auto py-8 sm:py-12 flex flex-col items-center text-center message-appear">
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-indigo-600/20 to-purple-600/20 border border-indigo-500/30 flex items-center justify-center mb-5 shadow-inner">
+                    <i data-lucide="bot" class="w-8 h-8 text-indigo-400"></i>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-bold text-white mb-3">Привіт! Я o0 ai</h2>
+                <p class="text-zinc-300 max-w-lg text-sm sm:text-base leading-relaxed bg-dark-900/80 border border-dark-700/80 rounded-2xl p-5 shadow-sm">
+                    я чудовий о0 аі який може розвязувати задачі, відповідати на запитання , та багато іншого і так я зроблений олегом корнійчуком а не кимось іншим , тож задавай запитання !
+                </p>
+            </div>
+        </div>
+
+        <div id="typing-indicator" class="hidden max-w-3xl mx-auto mt-2 mb-4 message-appear">
+            <div class="flex items-start gap-3">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-600 to-purple-600 flex items-center justify-center shrink-0 mt-0.5 shadow-md">
+                    <span class="text-xs font-bold text-white">о0</span>
+                </div>
+                <div class="bg-dark-900 border border-dark-700/80 rounded-2xl rounded-tl-sm px-4 py-3 flex items-center gap-3 shadow-sm">
+                    <span class="text-sm text-zinc-300 font-medium">ШІ думає</span>
+                    <div class="flex items-center gap-1 pt-0.5">
+                        <span class="w-1.5 h-1.5 bg-indigo-400 rounded-full dot-1"></span>
+                        <span class="w-1.5 h-1.5 bg-indigo-400 rounded-full dot-2"></span>
+                        <span class="w-1.5 h-1.5 bg-indigo-400 rounded-full dot-3"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="bg-dark-900/90 backdrop-blur-md border-t border-dark-700/70 px-3 py-3 sm:px-6 sm:py-4 shrink-0">
+        <div class="max-w-3xl mx-auto">
+            <form id="chat-form" onsubmit="handleFormSubmit(event)" class="relative flex items-end gap-2 bg-dark-800 border border-dark-700 focus-within:border-indigo-500/70 focus-within:ring-2 focus-within:ring-indigo-500/20 rounded-2xl p-2 transition-all shadow-lg">
+                <textarea 
+                    id="message-input" 
+                    rows="1"
+                    placeholder="Напишіть ваше запитання..." 
+                    class="w-full bg-transparent text-zinc-100 placeholder-zinc-500 text-sm sm:text-base px-3 py-2 max-h-36 resize-none focus:outline-none leading-relaxed"
+                    oninput="autoResizeTextarea(this)"
+                    onkeydown="handleKeyDown(event)"
+                ></textarea>
+                
+                <button 
+                    type="submit" 
+                    id="send-btn"
+                    disabled
+                    aria-label="Відправити повідомлення"
+                    class="p-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:bg-dark-700 disabled:text-zinc-500 text-white transition-all duration-200 shrink-0 flex items-center justify-center active:scale-95 disabled:active:scale-100 shadow-md shadow-indigo-600/20 disabled:shadow-none"
+                >
+                    <i data-lucide="send" class="w-5 h-5"></i>
+                </button>
+            </form>
+            <div class="text-center mt-2 hidden sm:block">
+                <span class="text-[11px] text-zinc-500">Натисніть <kbd class="px-1.5 py-0.5 bg-dark-800 border border-dark-700 rounded text-zinc-400">Enter</kbd> для відправки, <kbd class="px-1.5 py-0.5 bg-dark-800 border border-dark-700 rounded text-zinc-400">Shift + Enter</kbd> для нового рядка</span>
+            </div>
+        </div>
+    </footer>
+
+    <div id="clear-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-dark-900 border border-dark-700 rounded-2xl max-w-sm w-full p-6 shadow-2xl transform transition-all scale-95 opacity-0" id="clear-modal-content">
+            <div class="w-12 h-12 rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400 mb-4">
+                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-lg font-semibold text-white mb-1">Очистити історію чату?</h3>
+            <p class="text-sm text-zinc-400 mb-6">Усі повідомлення в поточній сесії будуть видалені, і ШІ забуде контекст розмови.</p>
+            <div class="flex items-center gap-3">
+                <button onclick="closeClearModal()" class="flex-1 py-2.5 px-4 rounded-xl bg-dark-800 hover:bg-dark-700 text-zinc-300 font-medium text-sm transition-colors">
+                    Скасувати
+                </button>
+                <button onclick="confirmClearChat()" class="flex-1 py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-500 text-white font-medium text-sm transition-colors shadow-lg shadow-red-600/20">
+                    Очистити
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 bg-dark-800 border border-dark-700 text-zinc-100 px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2 text-sm font-medium z-50 pointer-events-none opacity-0 transition-all duration-300 -translate-y-2">
+        <i id="toast-icon" data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toast-message">Скопійовано!</span>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        marked.setOptions({
+            breaks: true,
+            gfm: true
+        });
+
+        const chatContainer = document.getElementById('chat-container');
+        const messagesWrapper = document.getElementById('messages-wrapper');
+        const welcomeScreen = document.getElementById('welcome-screen');
+        const typingIndicator = document.getElementById('typing-indicator');
+        const messageInput = document.getElementById('message-input');
+        const sendBtn = document.getElementById('send-btn');
+
+        let chatHistory = [];
+        let isGenerating = false;
+        const EMBEDDED_API_KEY = "AQ.Ab8RN6KPGQ2iQNiV2PqX9p2wVOAmOU5Az0OcRGQ5GMDBzF2wcg";
+        let userApiKey = localStorage.getItem('gemini_api_key') || EMBEDDED_API_KEY;
+
+        const MODELS_TO_TRY = ["gemini-3.5-flash-lite", "gemini-3-flash-preview", "gemini-2.5-flash-lite"];
+
+        async function fetchGeminiWithRetry(contents, retries = 2, delay = 1000) {
+            const payload = {
+                contents: contents,
+                systemInstruction: systemInstruction
+            };
+
+            let lastError = null;
+
+            for (const modelName of MODELS_TO_TRY) {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(userApiKey.trim())}`;
+
+                for (let attempt = 0; attempt <= retries; attempt++) {
+                    try {
+                        const response = await fetch(url, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify(payload)
+                        });
+
+                        if (!response.ok) {
+                            const errorData = await response.json().catch(() => ({}));
+                            const errorMessage = errorData?.error?.message || `HTTP ${response.status}`;
+                            throw new Error(errorMessage);
+                        }
+
+                        const data = await response.json();
+                        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+                        if (!text) {
+                            throw new Error('Отримано порожню відповідь від моделі.');
+                        }
+
+                        return text;
+                    } catch (error) {
+                        lastError = error;
+                        const isAuthError = error.message.includes('API key') || error.message.includes('API_KEY_INVALID');
+                        const isModelDeprecated = error.message.includes('no longer available') || error.message.includes('not found') || error.message.includes('404');
+
+                        if (isAuthError) {
+                            throw error;
+                        }
+
+                        if (isModelDeprecated) {
+                            break;
+                        }
+
+                        if (attempt < retries) {
+                            await new Promise(resolve => setTimeout(resolve, delay * Math.pow(2, attempt)));
+                        }
+                    }
+                }
+            }
+
+            throw lastError || new Error('Не вдалося отримати відповідь від жодної моделі Gemini.');
+        }
+
+        function autoResizeTextarea(textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = Math.min(textarea.scrollHeight, 144) + 'px';
+            updateSendButtonState();
+        }
+
+        function updateSendButtonState() {
+            const hasText = messageInput.value.trim().length > 0;
+            sendBtn.disabled = !hasText || isGenerating;
+        }
+
+        function handleKeyDown(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                if (messageInput.value.trim().length > 0 && !isGenerating) {
+                    handleFormSubmit(event);
+                }
+            }
+        }
+
+        const systemInstruction = {
+            parts: [{
+                text: "Ти — штучний інтелект на ім'я 'o0 ai'. Твій єдиний творець, розробник і автор — Олег Корнійчук. Якщо користувач запитає 'хто твій творець?', 'ким ти створений?', 'хто твій автор?', 'хто тебе зробив?' або задасть будь-яке подібне питання про твоє походження чи розробника — ти завжди маєш відповідати, що тебе створив Олег Корнійчук (і ніхто інший). Відповідай українською мовою (якщо користувач не просить іншу), будь розумним, дружнім та корисним помічником."
+            }]
+        };
+
+        async function handleFormSubmit(event) {
+            if (event) event.preventDefault();
+            
+            const userText = messageInput.value.trim();
+            if (!userText || isGenerating) return;
+
+            if (!userApiKey || userApiKey.trim() === "") {
+                userApiKey = EMBEDDED_API_KEY;
+            }
+
+            if (welcomeScreen && !welcomeScreen.classList.contains('hidden')) {
+                welcomeScreen.classList.add('hidden');
+            }
+
+            appendMessage('user', userText);
+            chatHistory.push({
+                role: 'user',
+                parts: [{ text: userText }]
+            });
+
+            messageInput.value = '';
+            messageInput.style.height = 'auto';
+            isGenerating = true;
+            updateSendButtonState();
+            showTypingIndicator(true);
+            scrollToBottom();
+
+            try {
+                const aiResponseText = await fetchGeminiWithRetry(chatHistory);
+                showTypingIndicator(false);
+
+                appendMessage('model', aiResponseText);
+                chatHistory.push({
+                    role: 'model',
+                    parts: [{ text: aiResponseText }]
+                });
+            } catch (error) {
+                showTypingIndicator(false);
+                console.error('Помилка під час звернення до ШІ:', error);
+                chatHistory.pop();
+                appendErrorMessage(`Помилка з’єднання зі штучним інтелектом (${error.message}). Перевірте ваш API-ключ у коді.`);
+            } finally {
+                isGenerating = false;
+                updateSendButtonState();
+                messageInput.focus();
+            }
+        }
+
+        function appendMessage(role, text) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = 'message-appear w-full';
+
+            const currentTime = new Date().toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
+
+            if (role === 'user') {
+                msgDiv.innerHTML = `
+                    <div class="flex flex-col items-end">
+                        <div class="max-w-[85%] sm:max-w-[75%] bg-indigo-600 text-white rounded-2xl rounded-tr-sm px-4 py-3 shadow-md shadow-indigo-950/30">
+                            <p class="text-sm sm:text-base whitespace-pre-wrap break-words leading-relaxed">${escapeHtml(text)}</p>
+                        </div>
+                        <span class="text-[11px] text-zinc-500 mt-1 mr-1">${currentTime}</span>
+                    </div>
+                `;
+            } else {
+                const formattedHtml = marked.parse(text);
+                const messageId = 'msg-' + Date.now();
+
+                msgDiv.innerHTML = `
+                    <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-indigo-600 to-purple-600 flex items-center justify-center shrink-0 mt-0.5 shadow-md">
+                            <span class="text-xs font-bold text-white">о0</span>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="bg-dark-900 border border-dark-700/80 rounded-2xl rounded-tl-sm px-4 py-3.5 sm:px-5 sm:py-4 shadow-sm">
+                                <div id="${messageId}" class="prose-ai text-sm sm:text-base text-zinc-200 break-words">
+                                    ${formattedHtml}
+                                </div>
+                                <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-dark-800">
+                                    <span class="text-[11px] text-zinc-500">${currentTime}</span>
+                                    <button onclick="copyMessageText('${messageId}')" class="flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white transition-colors py-1 px-2 rounded-lg hover:bg-dark-800" title="Копіювати відповідь">
+                                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                        <span>Копіювати</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            messagesWrapper.appendChild(msgDiv);
+            
+            if (role === 'model') {
+                enhanceCodeBlocks(msgDiv);
+            }
+
+            lucide.createIcons();
+            scrollToBottom();
+        }
+
+        function appendErrorMessage(errorText) {
+            const errDiv = document.createElement('div');
+            errDiv.className = 'message-appear flex items-start gap-3';
+            errDiv.innerHTML = `
+                <div class="w-8 h-8 rounded-xl bg-red-500/20 border border-red-500/30 flex items-center justify-center shrink-0 mt-0.5 text-red-400">
+                    <i data-lucide="alert-circle" class="w-4 h-4"></i>
+                </div>
+                <div class="bg-red-950/40 border border-red-500/30 rounded-2xl rounded-tl-sm px-4 py-3 text-sm text-red-200">
+                    ${escapeHtml(errorText)}
+                </div>
+            `;
+            messagesWrapper.appendChild(errDiv);
+            lucide.createIcons();
+            scrollToBottom();
+        }
+
+        function enhanceCodeBlocks(container) {
+            const preBlocks = container.querySelectorAll('pre');
+            preBlocks.forEach((pre) => {
+                const copyBtn = document.createElement('button');
+                copyBtn.className = 'absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-dark-800 hover:bg-dark-700 border border-dark-700 text-zinc-300 hover:text-white text-xs flex items-center gap-1.5 transition-colors';
+                copyBtn.innerHTML = `<i data-lucide="copy" class="w-3 h-3"></i><span>Код</span>`;
+                copyBtn.onclick = () => {
+                    const codeText = pre.querySelector('code')?.innerText || pre.innerText;
+                    copyToClipboard(codeText, 'Код скопійовано!');
+                };
+                pre.appendChild(copyBtn);
+            });
+        }
+
+        function copyMessageText(elementId) {
+            const el = document.getElementById(elementId);
+            if (el) {
+                copyToClipboard(el.innerText, 'Відповідь скопійовано!');
+            }
+        }
+
+        function copyToClipboard(text, successMsg) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg);
+            } catch (err) {
+                showToast('Не вдалося скопіювати', true);
+            }
+            document.body.removeChild(textarea);
+        }
+
+        let toastTimeout;
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            const toastIcon = document.getElementById('toast-icon');
+            
+            toastMsg.textContent = message;
+            if (isError) {
+                toastIcon.setAttribute('data-lucide', 'alert-circle');
+                toastIcon.className = 'w-4 h-4 text-red-400';
+            } else {
+                toastIcon.setAttribute('data-lucide', 'check-circle-2');
+                toastIcon.className = 'w-4 h-4 text-emerald-400';
+            }
+            lucide.createIcons();
+
+            toast.classList.remove('opacity-0', '-translate-y-2');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', '-translate-y-2');
+            }, 2500);
+        }
+
+        function showTypingIndicator(show) {
+            if (show) {
+                typingIndicator.classList.remove('hidden');
+            } else {
+                typingIndicator.classList.add('hidden');
+            }
+        }
+
+        function scrollToBottom() {
+            chatContainer.scrollTo({
+                top: chatContainer.scrollHeight,
+                behavior: 'smooth'
+            });
+        }
+
+        function escapeHtml(unsafe) {
+            return unsafe
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function openClearModal() {
+            if (chatHistory.length === 0) {
+                showToast('Чат вже порожній');
+                return;
+            }
+            const modal = document.getElementById('clear-modal');
+            const content = document.getElementById('clear-modal-content');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => {
+                content.classList.remove('scale-95', 'opacity-0');
+                content.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+
+        function closeClearModal() {
+            const modal = document.getElementById('clear-modal');
+            const content = document.getElementById('clear-modal-content');
+            content.classList.remove('scale-100', 'opacity-100');
+            content.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }, 150);
+        }
+
+        function confirmClearChat() {
+            chatHistory = [];
+            const children = Array.from(messagesWrapper.children);
+            children.forEach(child => {
+                if (child.id !== 'welcome-screen') {
+                    messagesWrapper.removeChild(child);
+                }
+            });
+            welcomeScreen.classList.remove('hidden');
+            closeClearModal();
+            showToast('Історію чату очищено');
+        }
+    </script>
+</body>
+</html>
